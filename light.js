@@ -59,17 +59,33 @@
     if (video.defaultPlaybackRate !== settings.speed) video.defaultPlaybackRate = video.playbackRate = settings.speed;
   };
 
+  // A Mac uses Command, because there Ctrl+click is a right-click and a pinch on the trackpad counts as Ctrl and the wheel.
+  const MAC = navigator.platform.startsWith('Mac');
+  const speedKey = (event) => (MAC ? event.metaKey : event.ctrlKey);
+  // A mouse wheel sends 1 large event for each notch, and a trackpad sends many small ones. So the first event counts as a
+  // step, and the next step comes when the small ones add up to a notch.
+  let rolled = 0, rolledAt = 0;
+  const isStep = (event) => {
+    const amount = event.wheelDeltaY || event.wheelDeltaX;
+    rolled = event.timeStamp - rolledAt > 200 ? Math.sign(amount) * 100 : rolled + amount;
+    rolledAt = event.timeStamp;
+    if (Math.abs(rolled) < 100) return false;
+    rolled = 0;
+    return true;
+  };
   const onWheel = (event) => {
     // Browsers report the wheel as horizontal while Shift is held.
     const delta = event.deltaY || event.deltaX;
     if (!delta || event.target.closest('.ytp-popup, .ytp-playlist-menu, .ytp-fullscreen-grid')) return;
-    if (!(event.ctrlKey ? settings.wheelSpeed : settings.wheelVolume)) return;
+    if (MAC && event.ctrlKey) return;
+    if (!(speedKey(event) ? settings.wheelSpeed : settings.wheelVolume)) return;
     // On Shorts the plain wheel moves to the next Short, so the volume needs Shift there unless the user chose otherwise.
-    if (onShorts() && !event.ctrlKey && !event.shiftKey && !settings.shortsWheel) return;
+    if (onShorts() && !speedKey(event) && !event.shiftKey && !settings.shortsWheel) return;
     event.preventDefault();
     event.stopPropagation();
+    if (!isStep(event)) return;
     const sign = delta < 0 ? 1 : -1;
-    if (event.ctrlKey) return setSpeed(video.playbackRate + sign * settings.speedStep);
+    if (speedKey(event)) return setSpeed(video.playbackRate + sign * settings.speedStep);
     const volume = Math.min(100, Math.max(0, player.getVolume() + sign * settings.volumeStep));
     if (sign > 0 && player.isMuted()) player.unMute();
     player.setVolume(volume);
@@ -77,7 +93,7 @@
   };
 
   const onClick = (event) => {
-    if (!event.ctrlKey || !event.target.closest('.html5-video-container, .ytp-cued-thumbnail-overlay, #player-control-overlay')) return;
+    if (!speedKey(event) || !event.target.closest('.html5-video-container, .ytp-cued-thumbnail-overlay, #player-control-overlay')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     setSpeed(event.shiftKey ? 1 : settings.speed);
@@ -369,7 +385,7 @@
       const slider = slide('Speed', 'x', { min: 0.1, max: 4, step: 0.05, value: video.playbackRate }, setSpeed);
       const input = slider.querySelector('input');
       const row = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3].map((speed) => press(`${speed}x`, () => { setSpeed(speed); input.value = speed; input.oninput(); }));
-      return ['Speed of this video', make('div', {}, ...row), slider, ...(settings.wheelSpeed ? [make('p', {}, `You can also hold Ctrl and use the mouse wheel over the video.${onShorts() && settings.wheelVolume && !settings.shortsWheel ? ' With Shift, the wheel changes the volume.' : ''}`)] : [])];
+      return ['Speed of this video', make('div', {}, ...row), slider, ...(settings.wheelSpeed ? [make('p', {}, `You can also hold ${MAC ? 'Command' : 'Ctrl'} and use the mouse wheel over the video.${onShorts() && settings.wheelVolume && !settings.shortsWheel ? ' With Shift, the wheel changes the volume.' : ''}`)] : [])];
     },
     filters() {
       const keep = () => save({ filters: settings.filters, autoFilters: true });

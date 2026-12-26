@@ -107,3 +107,5 @@ document.querySelector('#file').addEventListener('change', async ({ target }) =>
 });
 chrome.storage.onChanged.addListener(load);
 load();
+
+if (navigator.platform.startsWith('Mac')) document.querySelector('#speed-key').textContent = 'Command';

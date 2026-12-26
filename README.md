@@ -24,7 +24,7 @@ Run the same file again to update, repair or remove. After an update, click the 
 | Feature | What you get |
 |---|---|
 | Quality | 4K, or another quality you choose, from the first second |
-| Mouse wheel | Volume, and speed while Ctrl is held |
+| Mouse wheel | Volume, and speed while Ctrl is held (Command on a Mac). Trackpads work too |
 | Player size | A miniplayer button in the player's corner, with normal, cinema and window sizes and an animation |
 | Comments | A mini player while you read them |
 | Pop-up | The video in its own window |
@@ -36,7 +36,7 @@ Run the same file again to update, repair or remove. After an update, click the 
 | Cards | Hide cards and end screens |
 | Tabs | Pause other tabs when a video starts, and no autoplay in background tabs |
 | Look | Dark mode with an accent color |
-| Shorts | Wheel, speed, filters and quality |
+| Shorts | One button for speed, volume boost, filters, pop-up and screenshot. Shift and the wheel change the volume |
 | Settings file | Export and import your settings |
 
 ## Settings
