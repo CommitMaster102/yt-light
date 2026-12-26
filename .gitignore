@@ -1,0 +1,4 @@
+.DS_Store
+Thumbs.db
+# Chromium can add this folder when it loads the repo as an extension.
+_metadata/

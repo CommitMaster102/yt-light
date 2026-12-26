@@ -1,0 +1,38 @@
+:root { color-scheme: dark; --accent: #deb887; --line: #2c2a27; }
+* { box-sizing: border-box; }
+body { max-width: 840px; margin: 0 auto; background: #141312; color: #ece7e0; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #1b1917; border-bottom: 1px solid var(--line); }
+header div { flex: 1; }
+h1 { margin: 0; font-size: 16px; font-weight: 600; }
+header p { margin: 0; color: #a39b90; font-size: 12px; }
+main { padding: 4px 16px 16px; }
+section { break-inside: avoid; padding-top: 16px; }
+h2 { margin: 0 0 4px; color: var(--accent); font-size: 13px; font-weight: 600; }
+label { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; border-bottom: 1px solid var(--line); cursor: pointer; }
+section > label:last-child, #filters label:last-child { border-bottom: 0; }
+
+select, input[type="number"], button { height: 28px; padding: 0 8px; border: 1px solid #3d3934; border-radius: 6px; background: #221f1c; color: inherit; font: inherit; }
+select, input[type="number"] { width: 118px; flex: none; }
+input[type="number"]:invalid { border-color: #e5675c; }
+input[type="color"] { width: 44px; height: 28px; flex: none; padding: 2px; border: 1px solid #3d3934; border-radius: 6px; background: #221f1c; cursor: pointer; }
+button { padding: 0 12px; cursor: pointer; }
+button:hover, select:hover, input[type="number"]:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+section > label > input[type="checkbox"] { appearance: none; position: relative; flex: none; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: #403b36; cursor: pointer; }
+section > label > input[type="checkbox"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #cfc7bc; }
+section > label > input[type="checkbox"]:checked { background: var(--accent); }
+section > label > input[type="checkbox"]:checked::before { left: 19px; background: #1b140c; }
+
+.range { display: flex; align-items: center; gap: 8px; flex: none; }
+input[type="range"] { width: 150px; accent-color: var(--accent); }
+output { width: 44px; text-align: right; color: #a39b90; font-variant-numeric: tabular-nums; }
+
+#buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+#buttons label { justify-content: flex-start; gap: 8px; min-height: 32px; border: 0; }
+#buttons input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+
+/* A wide enough window shows 2 columns. */
+@media (min-width: 760px) {
+  main { columns: 2; column-gap: 40px; }
+}

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# The Windows setup is stored with its own CRLF line ends, so Git must not convert it.
+"setup/YT Light.cmd" -text
+*.png binary

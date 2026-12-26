@@ -1,0 +1,82 @@
+/* The settings page changes this accent color. */
+html { --ytl: #deb887; }
+
+html.ytl-theme[dark], html.ytl-theme[dark] [dark], html.ytl-theme[dark] ytd-app {
+  --yt-spec-call-to-action: var(--ytl) !important;
+  --yt-spec-static-brand-red: var(--ytl) !important;
+  --yt-spec-static-overlay-background-brand: var(--ytl) !important;
+  --yt-spec-themed-blue: var(--ytl) !important;
+  --yt-sys-color-baseline--call-to-action: var(--ytl) !important;
+  --yt-sys-color-baseline--static-brand-red: var(--ytl) !important;
+  --yt-sys-color-baseline--overlay-background-brand: var(--ytl) !important;
+  --yt-sys-color-baseline--red-indicator: var(--ytl) !important;
+}
+html.ytl-theme[dark] { scrollbar-color: #ababab transparent; }
+html.ytl-theme[dark] #logo-icon path[fill="#F03"], html.ytl-theme[dark] #logo-icon path[fill="#FF0033"], html.ytl-theme[dark] #logo-icon path[fill="red"] { fill: var(--ytl) !important; }
+html.ytl-theme[dark] ytd-channel-name a, html.ytl-theme[dark] ytd-channel-name yt-formatted-string,
+html.ytl-theme[dark] .ytSpecButtonShapeNextCallToAction, html.ytl-theme[dark] .ytAttributedStringLinkCallToActionColor,
+html.ytl-theme[dark] .ytContentMetadataViewModelMetadataRow:first-child:not(:last-child) .ytContentMetadataViewModelMetadataText { color: var(--ytl) !important; }
+html.ytl-theme[dark] :is(#subscribe-button, ytd-subscribe-button-renderer, yt-subscribe-button-view-model) .ytSpecButtonShapeNextFilled.ytSpecButtonShapeNextMono { background: color-mix(in srgb, var(--ytl) 80%, #000) !important; color: #fff !important; }
+.ytl-theme :is(.ytp-play-progress, .ytp-swatch-background-color, .ytp-scrubber-button) { background: var(--ytl) !important; }
+
+#ytl-bar { display: inline-flex; margin: 8px 0 0; padding: 0 6px; border-radius: 18px; background: rgba(128, 128, 128, .2); }
+#ytl-bar, #ytl-panel { color: var(--yt-sys-color-baseline--text-primary, #0f0f0f); font: 13px/1.4 Roboto, Arial, sans-serif; }
+[dark] :is(#ytl-bar, #ytl-panel) { color: #f1f1f1; }
+#ytl-bar button { position: relative; min-width: 36px; height: 36px; padding: 7px; border: 0; background: none; color: inherit; font: 500 13px Roboto, Arial, sans-serif; cursor: pointer; }
+#ytl-bar button[hidden], #ytl-bar:not(.ytl-list) [data-ytl="reverse"] { display: none; }
+#ytl-bar button:hover, #ytl-bar button.on, #ytl-bar [aria-expanded="true"] { color: var(--ytl); }
+#ytl-bar [data-ytl="speed"] { min-width: 48px; }
+#ytl-bar svg { display: block; width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
+/* The arrow beside a button opens its options. */
+#ytl-bar [data-more] { min-width: 18px; margin-left: -6px; padding: 0; }
+#ytl-bar [data-more]::before { content: ""; display: block; margin: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+#ytl-bar [data-more][aria-expanded="true"]::before { transform: translateY(2px) rotate(225deg); }
+#ytl-bar button:is(:hover, :focus-visible)::after { content: attr(data-tip); position: absolute; top: 40px; left: 0; z-index: 2200; padding: 6px 10px; border-radius: 6px; background: #212121; color: #fff; font-weight: 400; white-space: nowrap; pointer-events: none; }
+:is(#ytl-bar, #ytl-panel) :focus-visible { outline: 2px solid var(--ytl); outline-offset: -2px; border-radius: 8px; }
+
+#ytl-panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 20px; max-width: 900px; margin-top: 8px; padding: 12px 16px 16px; border-radius: 12px; background: rgba(128, 128, 128, .2); }
+#ytl-panel > :is(header, div, p) { grid-column: 1 / -1; }
+#ytl-panel header { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500; }
+#ytl-panel div { display: flex; flex-wrap: wrap; gap: 8px; }
+#ytl-panel p { margin: 0; opacity: .75; }
+#ytl-panel label > span { display: flex; justify-content: space-between; }
+#ytl-panel input { display: block; width: 100%; margin: 6px 0 0; accent-color: var(--ytl); cursor: pointer; }
+#ytl-panel button { padding: 6px 12px; border: 0; border-radius: 16px; background: rgba(128, 128, 128, .25); color: inherit; font: inherit; cursor: pointer; }
+#ytl-panel button:hover { background: rgba(128, 128, 128, .45); }
+#ytl-panel .ytl-close { padding: 0; width: 28px; height: 28px; font-size: 20px; line-height: 1; }
+
+[data-ytl-size="small"] ytd-watch-flexy:not([theater]):not([fullscreen]) #player-container-outer { max-width: calc(min(100%, var(--ytd-watch-flexy-max-player-width, 100%)) * var(--ytl-size)) !important; min-width: 0 !important; }
+[data-ytl-size="full"] ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container { height: calc(100vh - 108px) !important; max-height: none !important; }
+
+.ytl-no-cards :is(.ytp-ce-element, .ytp-cards-teaser, .ytp-cards-button, .ytp-iv-player-content, .ytp-fullscreen-grid-stills-container) { display: none !important; }
+
+/* YouTube names this box for a page transition, which would keep the raised player underneath the sidebar. */
+:is(.ytl-mini, .ytl-cinema) #player-container { view-transition-name: none !important; }
+
+#ytl-backdrop { position: fixed; inset: 0; z-index: 2090; background: #000; }
+.ytl-cinema #movie_player { z-index: 2100 !important; }
+
+.ytl-mini #movie_player { position: fixed !important; inset: 15px 15px auto auto !important; width: var(--ytl-mini) !important; height: calc(var(--ytl-mini) * 9 / 16) !important; z-index: 2100 !important; border-radius: 6px; background: #000; }
+.ytl-mini #movie_player .ytp-chrome-bottom { width: calc(100% - 24px) !important; left: 12px !important; }
+[data-ytl-corner="top-left"].ytl-mini #movie_player { inset: 15px auto auto 15px !important; }
+[data-ytl-corner="bottom-right"].ytl-mini #movie_player { inset: auto 15px 15px auto !important; }
+[data-ytl-corner="bottom-left"].ytl-mini #movie_player { inset: auto auto 15px 15px !important; }
+
+.ytl-animate.ytl-mini #movie_player { animation: ytl-in .2s ease-out; }
+@keyframes ytl-in { from { opacity: 0; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .ytl-mini #movie_player { animation: none !important; } }
+
+/* The 2 size buttons beside YouTube's own theater and full screen buttons. */
+.ytl-corner.ytp-button { position: relative; overflow: visible !important; }
+.ytl-corner svg { width: 24px; height: 24px; padding: 8px 12px; fill: #fff; box-sizing: content-box; }
+.ytl-corner:is(:hover, :focus-visible)::after { content: attr(data-tip); position: absolute; right: 0; bottom: 56px; padding: 6px 10px; border-radius: 6px; background: rgba(28, 28, 28, .9); color: #fff; font: 13px/1.4 Roboto, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
+.ytl-no-corner .ytl-corner, ytd-miniplayer .ytl-corner, .ytp-fullscreen .ytl-corner { display: none !important; }
+
+reel-action-bar-view-model { animation: ytl-column 1ms; }
+@keyframes ytl-column { from { order: 0; } }
+#ytl-shorts { position: relative; width: 48px; height: 48px; margin: 0 0 16px; padding: 12px; border: 0; border-radius: 50%; background: rgba(128, 128, 128, .25); color: var(--yt-sys-color-baseline--text-primary, #0f0f0f); cursor: pointer; }
+[dark] #ytl-shorts { color: #f1f1f1; }
+#ytl-shorts:hover { background: rgba(128, 128, 128, .45); }
+#ytl-shorts svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+#ytl-shorts:is(:hover, :focus-visible)::after { content: attr(data-tip); position: absolute; left: 56px; top: 10px; z-index: 2200; padding: 6px 10px; border-radius: 6px; background: #212121; color: #fff; font: 13px/1.4 Roboto, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
+#ytl-panel[data-name="shorts"] { position: fixed; right: 88px; bottom: 24px; z-index: 2200; width: 300px; max-height: calc(100vh - 120px); overflow-y: auto; grid-template-columns: 1fr; background: #212121; color: #f1f1f1; box-shadow: 0 4px 24px rgba(0, 0, 0, .5); }

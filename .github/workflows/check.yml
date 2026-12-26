@@ -1,0 +1,92 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the extension
+        run: node tests/check.mjs
+
+      - name: Check the shell script
+        if: runner.os == 'Linux'
+        run: shellcheck setup/setup.sh
+
+      # A file from an older version must go on an update, and any other file must stay.
+      - name: Install, update and remove on Mac and Linux
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then dir="$HOME/Library/Application Support/YT Light"
+          else dir="${XDG_DATA_HOME:-$HOME/.local/share}/yt-light"; fi
+          setup() { /bin/bash setup/setup.sh "$@" </dev/null; }
+
+          setup --install
+          node tests/check.mjs --installed "$dir"
+          status=$(setup --status)
+          echo "$status"
+          grep -q 'It matches this setup.' <<<"$status"
+
+          touch "$dir/stale.js" "$dir/keep.txt"
+          echo stale.js >>"$dir/.yt-light-files"
+          setup --install
+          node tests/check.mjs --installed "$dir"
+          test -f "$dir/keep.txt"
+
+          setup --remove
+          node tests/check.mjs --removed "$dir"
+          code=0
+          setup --status || code=$?
+          test "$code" = 1
+
+      - name: Install, update and remove on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'YT Light'
+          function Invoke-Setup($option, $expected = 0) {
+              $out = $null | & '.\setup\YT Light.cmd' $option
+              $out | Write-Host
+              if ($LASTEXITCODE -ne $expected) { throw "$option ended with code $LASTEXITCODE, not $expected" }
+              $out -join "`n"
+          }
+          function Test-Folder($mode) {
+              node tests/check.mjs $mode $dir
+              if ($LASTEXITCODE -ne 0) { throw "The folder check $mode failed" }
+          }
+
+          $null = Invoke-Setup --install
+          Test-Folder --installed
+          if ((Invoke-Setup --status) -notmatch 'It matches this setup\.') { throw 'The status does not report a match' }
+
+          $null = New-Item -ItemType File "$dir\stale.js", "$dir\keep.txt"
+          Add-Content -LiteralPath "$dir\.yt-light-files" -Value 'stale.js'
+          $null = Invoke-Setup --install
+          Test-Folder --installed
+          if (-not (Test-Path -LiteralPath "$dir\keep.txt")) { throw 'The update deleted a file that is not part of the extension' }
+
+          $null = Invoke-Setup --remove
+          Test-Folder --removed
+          $null = Invoke-Setup --status 1
+          exit 0
