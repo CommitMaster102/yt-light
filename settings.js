@@ -108,4 +108,5 @@ document.querySelector('#file').addEventListener('change', async ({ target }) =>
 chrome.storage.onChanged.addListener(load);
 load();
 
+document.querySelector('#version').textContent = chrome.runtime.getManifest().version;
 if (navigator.platform.startsWith('Mac')) document.querySelector('#speed-key').textContent = 'Command';

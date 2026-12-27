@@ -1,6 +1,6 @@
 # YT Light
 
-A small extension for YouTube that adds quality, volume, speed, mini player and theme controls. It works in Brave, Chrome, Edge, Chromium and Vivaldi, not in Firefox.
+A small extension for YouTube that adds quality, volume, speed, mini player and theme controls. It works in Brave, Chrome, Edge, Vivaldi, Opera, Opera GX and Chromium, not in Firefox. The setup also finds Arc, but YT Light has not been tested there.
 
 ## Install
 
@@ -13,7 +13,7 @@ Download the repo, extract all of it, then start the setup.
 
 The setup copies YT Light to a folder of its own and puts that path on your clipboard. Then, in your browser:
 
-1. Open `chrome://extensions` (`brave://`, `edge://` or `vivaldi://` in those browsers) and turn on **Developer mode**.
+1. Open `chrome://extensions`, which works in all of these browsers, and turn on **Developer mode**.
 2. Click **Load unpacked**.
 3. Paste the folder path and choose the folder.
 

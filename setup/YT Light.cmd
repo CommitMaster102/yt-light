@@ -72,13 +72,18 @@ function Test-Current {
 
 # Looks where each browser installs itself, for all users and for this user only.
 function Find-Browsers {
-    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432, $env:LOCALAPPDATA) | Where-Object { $_ } | Select-Object -Unique
+    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432, $env:LOCALAPPDATA, (Join-Path $env:LOCALAPPDATA 'Programs')) | Where-Object { $_ } | Select-Object -Unique
     $known = @(
         @('Brave', 'BraveSoftware\Brave-Browser\Application\brave.exe', 'brave://extensions'),
+        @('Brave Beta', 'BraveSoftware\Brave-Browser-Beta\Application\brave.exe', 'brave://extensions'),
+        @('Brave Nightly', 'BraveSoftware\Brave-Browser-Nightly\Application\brave.exe', 'brave://extensions'),
         @('Chrome', 'Google\Chrome\Application\chrome.exe', 'chrome://extensions'),
         @('Edge', 'Microsoft\Edge\Application\msedge.exe', 'edge://extensions'),
         @('Chromium', 'Chromium\Application\chrome.exe', 'chrome://extensions'),
-        @('Vivaldi', 'Vivaldi\Application\vivaldi.exe', 'vivaldi://extensions')
+        @('Vivaldi', 'Vivaldi\Application\vivaldi.exe', 'vivaldi://extensions'),
+        @('Opera', 'Opera\opera.exe', 'opera://extensions'),
+        @('Opera GX', 'Opera GX\opera.exe', 'opera://extensions'),
+        @('Arc', 'Microsoft\WindowsApps\Arc.exe', 'arc://extensions')
     )
     foreach ($browser in $known) {
         foreach ($root in $roots) {
@@ -127,10 +132,10 @@ function Show-Steps($updated) {
     Write-Host "    $Dir"
     if ($copied) { Write-Host '  The folder path is on your clipboard.' }
     Write-Host "`n  Type this in the address bar of your browser:"
-    foreach ($b in $browsers) { Write-Host ('    {0,-10}{1}' -f $b.Name, $b.Page) }
+    foreach ($b in $browsers) { Write-Host ('    {0,-15}{1}' -f $b.Name, $b.Page) }
     if (-not $browsers) {
         Write-Host '    chrome://extensions'
-        Write-Host '  No Brave, Chrome, Edge, Chromium or Vivaldi was found. Other Chromium browsers may work. Firefox does not.'
+        Write-Host '  No known browser was found. Other Chromium browsers may work. Firefox does not.'
     }
     if ($updated) {
         Write-Host "`n  Then click the reload arrow on YT Light and reload your YouTube tabs."

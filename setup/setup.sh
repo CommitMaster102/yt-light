@@ -49,8 +49,8 @@ else
   #   https://docs.flatpak.org/en/latest/sandbox-permissions.html
   snap_folder()    { printf '%s' "$HOME/snap/$1/common/yt-light"; }
   flatpak_folder() { printf '%s' "$HOME/.var/app/$1/data/yt-light"; }
-  for id in brave chromium vivaldi; do FOLDERS+=("$(snap_folder "$id")"); done
-  for id in com.brave.Browser com.google.Chrome com.microsoft.Edge org.chromium.Chromium com.vivaldi.Vivaldi; do
+  for id in brave chromium vivaldi opera opera-gx; do FOLDERS+=("$(snap_folder "$id")"); done
+  for id in com.brave.Browser com.google.Chrome com.microsoft.Edge org.chromium.Chromium com.vivaldi.Vivaldi com.opera.Opera com.opera.opera-gx; do
     FOLDERS+=("$(flatpak_folder "$id")")
   done
 fi
@@ -207,30 +207,43 @@ flatpak_app() { if grep -qx "$3" "$WORK/flatpaks"; then add "$1 (Flatpak)" "$2" 
 
 if [ "$SYSTEM" = mac ]; then
   mac_app 'Brave Browser'  brave://extensions   com.brave.Browser
+  mac_app 'Brave Browser Beta' brave://extensions com.brave.Browser.beta
+  mac_app 'Brave Browser Nightly' brave://extensions com.brave.Browser.nightly
   mac_app 'Google Chrome'  chrome://extensions  com.google.Chrome
   mac_app 'Microsoft Edge' edge://extensions    com.microsoft.edgemac
   mac_app Chromium         chrome://extensions  org.chromium.Chromium
   mac_app Vivaldi          vivaldi://extensions com.vivaldi.Vivaldi
+  mac_app Opera            opera://extensions   com.operasoftware.Opera
+  mac_app 'Opera GX'       opera://extensions   com.operasoftware.OperaGX
+  mac_app Arc              arc://extensions     company.thebrowser.Browser
 else
   package Brave    brave://extensions   brave-browser brave-browser-stable brave
+  package 'Brave Beta' brave://extensions brave-browser-beta
+  package 'Brave Nightly' brave://extensions brave-browser-nightly
   package Chrome   chrome://extensions  google-chrome-stable google-chrome
   package Edge     edge://extensions    microsoft-edge-stable microsoft-edge
   package Chromium chrome://extensions  chromium chromium-browser
   package Vivaldi  vivaldi://extensions vivaldi-stable vivaldi
+  package Opera    opera://extensions   opera-stable opera
+  package 'Opera GX' opera://extensions opera-gx-stable opera-gx
   : >"$WORK/snaps"; : >"$WORK/flatpaks"
   if command -v snap >/dev/null && limited 15 snap list; then cp "$WORK/out" "$WORK/snaps"; fi
   if command -v flatpak >/dev/null && limited 15 flatpak list --app --columns=application; then cp "$WORK/out" "$WORK/flatpaks"; fi
   snap_app Brave    brave://extensions   brave
   snap_app Chromium chrome://extensions  chromium
   snap_app Vivaldi  vivaldi://extensions vivaldi
+  snap_app Opera    opera://extensions   opera
+  snap_app 'Opera GX' opera://extensions opera-gx
   flatpak_app Brave    brave://extensions   com.brave.Browser
   flatpak_app Chrome   chrome://extensions  com.google.Chrome
   flatpak_app Edge     edge://extensions    com.microsoft.Edge
   flatpak_app Chromium chrome://extensions  org.chromium.Chromium
   flatpak_app Vivaldi  vivaldi://extensions com.vivaldi.Vivaldi
+  flatpak_app Opera    opera://extensions   com.opera.Opera
+  flatpak_app 'Opera GX' opera://extensions com.opera.opera-gx
 fi
 if [ "$COUNT" = 0 ]; then
-  say 'No Brave, Chrome, Edge, Chromium or Vivaldi was found. Other Chromium browsers may work. Firefox does not.'
+  say 'No known browser was found. Other Chromium browsers may work. Firefox does not.'
   add 'your browser' chrome://extensions "$NORMAL"
   [ -n "$OPTION" ] || printf '\n'
 fi

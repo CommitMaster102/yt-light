@@ -4,6 +4,7 @@ body { max-width: 840px; margin: 0 auto; background: #141312; color: #ece7e0; fo
 header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #1b1917; border-bottom: 1px solid var(--line); }
 header div { flex: 1; }
 h1 { margin: 0; font-size: 16px; font-weight: 600; }
+h1 small { color: #a39b90; font-size: 12px; font-weight: 400; }
 header p { margin: 0; color: #a39b90; font-size: 12px; }
 main { padding: 4px 16px 16px; }
 section { break-inside: avoid; padding-top: 16px; }
