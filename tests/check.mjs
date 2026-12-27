@@ -2,6 +2,7 @@
 // The workflow also uses it to check what a setup left behind:
 //   node tests/check.mjs --installed FOLDER   the folder holds exactly the current extension files
 //   node tests/check.mjs --removed FOLDER     the folder holds no extension files
+//   node tests/check.mjs --unpacked FOLDER    the folder holds what the zip must hold, and nothing else
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ const text = (file) => (existsSync(join(root, file)) ? read(file).toString('utf8
 
 // Every file below a folder, as paths with forward slashes.
 const walk = (folder, prefix = '') => (existsSync(folder) ? readdirSync(folder, { withFileTypes: true }) : []).flatMap((entry) => {
-  if (entry.name === '.git' || entry.name === 'node_modules') return [];
+  if (['.git', 'node_modules', 'dist'].includes(entry.name)) return [];
   const path = prefix + entry.name;
   return entry.isDirectory() ? walk(join(folder, entry.name), `${path}/`) : [path];
 });
@@ -34,6 +35,17 @@ const finish = (summary) => {
 };
 
 const [mode, target] = process.argv.slice(2);
+if (mode === '--unpacked') {
+  if (!target) { fail(mode, 'name the folder to check'); finish(); }
+  const wanted = ['LICENSE', ...extensionFiles(root), ...walk(join(root, 'setup'), 'setup/')];
+  const found = walk(target);
+  for (const file of wanted) {
+    if (!found.includes(file)) fail(file, 'is not in the zip');
+    else if (!read(file).equals(read(file, target))) fail(file, 'differs from the file in the repo');
+  }
+  for (const file of found) if (!wanted.includes(file)) fail(file, 'must not be in the zip');
+  finish(`The zip holds all ${wanted.length} files, unchanged.`);
+}
 if (mode === '--installed' || mode === '--removed') {
   if (!target) { fail(mode, 'name the folder to check'); finish(); }
   if (mode === '--removed') {
@@ -86,6 +98,10 @@ for (const [, name] of page.matchAll(/\s(?:src|href)\s*=\s*["']([^"']*)["']/g)) 
 let defaults = {};
 try { defaults = vm.runInNewContext(`${text('defaults.js')}\n;DEFAULTS`, {}, { timeout: 1000 }); } catch (error) { fail('defaults.js', `DEFAULTS cannot be read: ${error.message}`); }
 for (const [, key] of page.matchAll(/\sdata-key\s*=\s*["']([^"']*)["']/g)) if (!Object.hasOwn(defaults, key)) fail('settings.html', `data-key "${key}" is not a key in defaults.js`);
+
+// Both build scripts pack the same files.
+const packed = ['build.sh', 'build.cmd'].map((file) => text(file).match(/ (LICENSE .*? setup)\s/)?.[1]);
+if (!packed[0] || packed[0] !== packed[1]) fail('build.cmd', 'does not pack the same files as build.sh');
 
 // The extension makes no network calls and loads no outside code. A comment that spells out one of these calls fails too.
 const banned = [
