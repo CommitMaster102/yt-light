@@ -9,16 +9,20 @@ on:
 permissions:
   contents: read
 
+# A new commit in a pull request cancels the run of the old one. Every commit on main has its own group,
+# so a run that waits for a Mac never holds back the next one.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
   check:
     strategy:
       fail-fast: false
+      # GitHub has few Macs, so one can take many minutes to start. A pull request does not wait for it:
+      # the Mac runs after a merge, and with "Run workflow" for any branch.
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
