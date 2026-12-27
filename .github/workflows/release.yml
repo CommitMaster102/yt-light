@@ -1,0 +1,28 @@
+name: Release
+
+# Actions > Release > Run workflow publishes the version that is in manifest.json, with the zip that build.sh makes.
+# It stops by itself if that version is already published.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: release   # waits for the reviewer in Settings > Environments
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node tests/check.mjs
+      - run: bash build.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          gh release create "v$version" dist/yt-light.zip --target "$GITHUB_SHA" --generate-notes

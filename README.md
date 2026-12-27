@@ -1,10 +1,12 @@
 # YT Light
 
+[![check](https://github.com/CommitMaster102/yt-light/actions/workflows/check.yml/badge.svg)](https://github.com/CommitMaster102/yt-light/actions/workflows/check.yml)
+
 A small extension for YouTube that adds quality, volume, speed, mini player and theme controls. It works in Brave, Chrome, Edge, Vivaldi, Opera, Opera GX and Chromium, not in Firefox. The setup also finds Arc, but YT Light has not been tested there.
 
 ## Install
 
-Download the repo, extract all of it, then start the setup.
+Download [yt-light.zip](https://github.com/CommitMaster102/yt-light/releases/latest/download/yt-light.zip), extract all of it, then start the setup.
 
 | System | Run |
 |---|---|
@@ -17,7 +19,7 @@ The setup copies YT Light to a folder of its own and puts that path on your clip
 2. Click **Load unpacked**.
 3. Paste the folder path and choose the folder.
 
-Run the same file again to update, repair or remove. After an update, click the reload arrow on YT Light and reload your YouTube tabs. Leave the installed folder where it is, because your settings are tied to its path.
+To update, do the same with the newest zip. To repair or remove, run the setup again. After an update, click the reload arrow on YT Light and reload your YouTube tabs. Leave the installed folder where it is, because your settings are tied to its path.
 
 ## What it does
 
@@ -75,5 +77,7 @@ node tests/check.mjs
 ```
 
 The browser can load the repo folder directly with **Load unpacked**.
+
+`build.sh` (or `build.cmd`) packs the extension and its setups into `dist/yt-light.zip`. To publish a version, raise the number in `manifest.json`, then open Actions, Release, Run workflow. GitHub makes the zip and the release.
 
 Not affiliated with YouTube or Google.
