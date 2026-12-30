@@ -91,6 +91,7 @@
   "loopingToEnd": { "message": "Se repite de $1 al final." },
   "loopingAll": { "message": "Se repite todo." },
   "loopIsOff": { "message": "El bucle está desactivado." },
+  "filtersAreOff": { "message": "Los filtros están desactivados. Al mover un control, se activan." },
   "adPicture": { "message": "Hay un anuncio. La imagen del video se mide cuando termine." },
   "blackPicture": { "message": "La imagen está en negro o protegida, así que no hay nada que medir." },
   "measured": { "message": "Medido en la imagen de $1. Solo cambia este video." },

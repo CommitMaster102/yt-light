@@ -290,6 +290,9 @@ export async function launch({ extension = env.EXTENSION || ROOT, live = false, 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'yt-light-'));
   const browser = await (FIREFOX ? startFirefox : startChromium)(path.join(temp, 'profile'), { lang });
   const { context } = browser;
+  // YT Light turns on YouTube's dark mode, a cookie, on the first page of a new profile, and that loads the page again. A test
+  // that looks at the page at that moment fails, so here the cookie is there from the start.
+  if (!live) await context.addCookies([{ name: 'PREF', value: 'f6=400', url: 'https://www.youtube.com' }]);
   let id = null, added;
   const folder = path.join(temp, 'extension');
   if (extension) {

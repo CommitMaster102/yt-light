@@ -640,6 +640,40 @@ describe('suggested options', () => {
       assert.ok(Math.abs(width / height - 144 / 256) < 0.01, text);
     }
   }));
+  test('the button only switches, and its arrow only opens the options', on('talk', async (page) => {
+    const open = () => page.evaluate(() => document.querySelector('#ytl-panel')?.dataset.name);
+    for (const name of ['loop', 'boost', 'filters']) {
+      const button = page.locator(`[data-ytl="${name}"]`), arrow = page.locator(`[data-more="${name}"]`);
+      await button.click();
+      assert.deepEqual([(await state(page)).on, await open()], [[name], undefined]);
+      await button.click();
+      assert.deepEqual([(await state(page)).on, await open()], [[], undefined]);
+      await arrow.click();
+      assert.deepEqual([(await state(page)).on, await open()], [[], name]);
+      await button.click();
+      assert.deepEqual([(await state(page)).on, await open()], [[name], name]);
+      await button.click();
+      await arrow.click();
+      assert.deepEqual([(await state(page)).on, await open()], [[], undefined]);
+    }
+  }));
+  test('the options show the boost that is on, also after a click on the button', on('talk', async (page) => {
+    await options(page, 'boost');
+    const shown = () => page.locator('#ytl-panel output').innerText();
+    const seen = [await shown()];
+    for (let i = 0; i < 2; i++) { await page.locator('[data-ytl="boost"]').click(); seen.push(await shown()); }
+    assert.deepEqual(seen, ['1x', '4x', '1x']);
+  }));
+  test('the options say when the filters are off, until a slider moves', on('talk', async (page) => {
+    await options(page, 'filters');
+    const off = page.getByText('The filters are off.');
+    assert.ok(await off.isVisible());
+    await page.locator('#ytl-panel label', { hasText: 'Contrast' }).locator('input').fill('120');
+    assert.deepEqual([await off.isVisible(), (await state(page)).on], [false, ['filters']]);
+    await page.locator('[data-ytl="filters"]').click();
+    assert.ok(await off.isVisible());
+    await browser.store({ filters: undefined });
+  }));
   test('follow the video while the options are open', on('talk', async (page) => {
     await suggested(page, 'boost');
     await page.evaluate(() => site.open('dark'));
@@ -685,6 +719,19 @@ describe('ads', () => {
     await settle(page, 300);
     assert.notDeepEqual(await suggested(page, 'filters'), []);
   }));
+});
+
+test('the first page turns on the dark mode of YouTube, and loads again once for it', async () => {
+  const fresh = await launch();
+  try {
+    await fresh.context.clearCookies();
+    const page = await fresh.context.newPage();
+    let loads = 0;
+    page.on('framenavigated', () => { loads++; });
+    await page.goto('https://www.youtube.com/').catch(() => {}); // The second load can come before the end of the first.
+    await settle(page, 2500);
+    assert.deepEqual([loads, await page.evaluate(() => document.cookie)], [2, 'PREF=f6=400']);
+  } finally { await fresh.close(); }
 });
 
 describe('the player size', () => {

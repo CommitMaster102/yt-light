@@ -91,6 +91,7 @@
   "loopingToEnd": { "message": "Repetindo de $1 até o fim." },
   "loopingAll": { "message": "Repetindo tudo." },
   "loopIsOff": { "message": "A repetição está desativada." },
+  "filtersAreOff": { "message": "Os filtros estão desativados. Ao mover um controle, eles são ativados." },
   "adPicture": { "message": "Há um anúncio passando. A imagem do vídeo será medida depois dele." },
   "blackPicture": { "message": "A imagem está preta ou protegida, então não há nada para medir." },
   "measured": { "message": "Medido na imagem em $1. Só este vídeo muda." },

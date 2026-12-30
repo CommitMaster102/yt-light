@@ -91,6 +91,7 @@
   "loopingToEnd": { "message": "Looping from $1 to the end." },
   "loopingAll": { "message": "Looping all of it." },
   "loopIsOff": { "message": "The loop is off." },
+  "filtersAreOff": { "message": "The filters are off. Moving a slider turns them on." },
   "adPicture": { "message": "An ad is playing. The picture of the video is measured after it." },
   "blackPicture": { "message": "The picture is black or protected right now, so there is nothing to measure." },
   "measured": { "message": "Measured from the picture at $1. Only this video changes." },

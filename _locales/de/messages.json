@@ -91,6 +91,7 @@
   "loopingToEnd": { "message": "Wiederholt $1 bis zum Ende." },
   "loopingAll": { "message": "Wiederholt alles." },
   "loopIsOff": { "message": "Die Schleife ist aus." },
+  "filtersAreOff": { "message": "Die Filter sind aus. Das Bewegen eines Reglers schaltet sie ein." },
   "adPicture": { "message": "Es läuft Werbung. Das Bild des Videos wird danach gemessen." },
   "blackPicture": { "message": "Das Bild ist gerade schwarz oder geschützt, es gibt also nichts zu messen." },
   "measured": { "message": "Gemessen am Bild bei $1. Nur dieses Video ändert sich." },

@@ -488,14 +488,16 @@
     manager.setAutoplayRenderer({ sets: [{ mode: 'NORMAL', autoplayVideo: next, nextButtonVideo: next, previousButtonVideo: link(current - 1) }] });
   };
 
+  // A button only switches, and the arrow beside it opens the options. Options that are open show the new state.
+  const showIn = (name) => { if (panel?.dataset.name === name) toggleOptions(name, true); };
   const actions = {
-    loop() { setLoop(!looping); toggleOptions('loop', looping); },
+    loop() { setLoop(!looping); showIn('loop'); },
     reverse() {
       reversed = reversed ? null : new URLSearchParams(location.search).get('list');
       reverse();
       mark('reverse', !!reversed);
     },
-    boost() { setBoost(!boosted()); toggleOptions('boost', boosted()); },
+    boost() { setBoost(!boosted()); showIn('boost'); },
     cards() { save({ hideCards: !settings.hideCards }); },
     cinema() { cinema(!root.classList.contains('ytl-cinema')); },
     popup([width, height] = popupSize(settings.popupWidth)) {
@@ -511,7 +513,7 @@
       look = null;
       setFilters(on);
       save({ autoFilters: on });
-      toggleOptions('filters', on);
+      showIn('filters');
     },
     settings() { document.dispatchEvent(new Event('yt-light-open')); },
     screenshot(how = settings.screenshot ?? 'save') {
@@ -694,8 +696,8 @@
         ...(MUSIC ? [press(t('turnLoopOff'), () => { setLoop(false); show(); })] : [])), status];
     },
     boost: () => [t('name_boost'), suggest(boostPicks(), (level) => { setBoost(true, level); refreshPanel(); }),
-      // A page with 1 button has no button to turn the boost off, so there the slider shows 1x while it is off.
-      slide(t('loudness'), 'x', { min: 1, max: 10, step: 0.1, value: boosted() ? +gains.get(video).gain.value.toFixed(1) : isSingle() ? 1 : settings.boost }, (value) => setBoost(value > 1, value), (boost) => { if (boost > 1) save({ boost }); })],
+      // The slider shows 1x while the boost is off. On a page with 1 button, that is also the way to turn it off.
+      slide(t('loudness'), 'x', { min: 1, max: 10, step: 0.1, value: boosted() ? +gains.get(video).gain.value.toFixed(1) : 1 }, (value) => setBoost(value > 1, value), (boost) => { if (boost > 1) save({ boost }); })],
     speed() {
       const slider = slide(t('name_speed'), 'x', { min: 0.1, max: 4, step: 0.05, value: video.playbackRate }, setSpeed);
       const input = slider.querySelector('input');
@@ -707,8 +709,10 @@
     filters() {
       const keep = () => save({ filters: settings.filters, autoFilters: true });
       const normal = Object.fromEntries(Object.entries(FILTERS).map(([name, [, , value]]) => [name, value]));
-      const change = (filters) => { settings.filters = filters; look = null; setFilters(true); };
-      return [t('name_filters'), suggest(filterPicks(), (fix) => { look = { ...normal, ...fix }; setFilters(true); refreshPanel(); }),
+      // The sliders keep your values while the filters are off, so a sentence says that they are not in use.
+      const off = make('p', { hidden: !!video.style.filter }, t('filtersAreOff'));
+      const change = (filters) => { settings.filters = filters; look = null; setFilters(true); off.hidden = true; };
+      return [t('name_filters'), suggest(filterPicks(), (fix) => { look = { ...normal, ...fix }; setFilters(true); refreshPanel(); }), off,
         ...Object.entries(FILTERS).map(([name, [max, unit]]) => slide(t(`filter_${name.split('-')[0]}`), unit, { min: 0, max, value: (look ?? settings.filters)[name] }, (value) => change({ ...(look ?? settings.filters), [name]: value }), keep)),
         make('div', {}, press(t('allNormal'), () => { change(normal); keep(); refreshPanel(); }))];
     },

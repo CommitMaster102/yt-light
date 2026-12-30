@@ -91,6 +91,7 @@
   "loopingToEnd": { "message": "Lecture en boucle de $1 à la fin." },
   "loopingAll": { "message": "Tout est lu en boucle." },
   "loopIsOff": { "message": "La boucle est désactivée." },
+  "filtersAreOff": { "message": "Les filtres sont désactivés. Déplacer un curseur les active." },
   "adPicture": { "message": "Une annonce est en cours. L'image de la vidéo sera mesurée après." },
   "blackPicture": { "message": "L'image est noire ou protégée, il n'y a donc rien à mesurer." },
   "measured": { "message": "Mesuré sur l'image à $1. Seule cette vidéo change." },

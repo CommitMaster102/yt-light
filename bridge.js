@@ -78,7 +78,7 @@
     copyFailed close thisShort popupWindow songOnly suggested suggestedVideo save copy both liveSpeed musicSpeed asRecorded
     littleLeft timeLeft endsIn endsInMinutes speedWheel shiftWheel noPicture loudness noLoudness loudAlready quieter normalLoudness
     louder range rangeToEnd mostReplayed lastSeconds noChapters startHere endHere loopWhole turnLoopOff loopingPart
-    loopingToEnd loopingAll loopIsOff adPicture blackPicture measured noChange brighter softer moreContrast strongerColors
+    loopingToEnd loopingAll loopIsOff filtersAreOff adPicture blackPicture measured noChange brighter softer moreContrast strongerColors
     allOfThese forThisVideo toBrightness toContrast toSaturation filter_brightness filter_contrast filter_saturate
     filter_grayscale filter_sepia filter_invert filter_hue filter_blur allNormal popupShape popupCorner popupHalf popupFull
     key_Ctrl key_Shift key_Command`;
