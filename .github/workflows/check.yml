@@ -24,7 +24,7 @@ jobs:
       matrix:
         os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,20 +33,37 @@ jobs:
       - name: Check the extension
         run: node tests/check.mjs
 
+      # Chrome is already on GitHub's Linux machines.
+      - name: Use the extension in Chrome
+        if: runner.os == 'Linux'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test --test-concurrency=1 tests/player.test.mjs tests/settings.test.mjs tests/languages.test.mjs
+
+      # So is Firefox.
+      - name: Use the extension in Firefox
+        if: runner.os == 'Linux'
+        run: FIREFOX=$(command -v firefox) node --test --test-concurrency=1 tests/firefox.test.mjs tests/player.test.mjs
+
+      - name: Use the setup in a new home folder
+        run: node --test tests/setup.test.mjs
+
       - name: Check the shell scripts
         if: runner.os == 'Linux'
         run: shellcheck setup/setup.sh build.sh
 
       # The setups below run from the unpacked zip, as for somebody who downloads it. The name of the folder has
       # the characters that break careless scripts.
-      - name: Pack and unpack the zip on Mac and Linux
+      - name: Pack and unpack the zips on Mac and Linux
         if: runner.os != 'Windows'
         run: |
           bash build.sh
           unzip -q dist/yt-light.zip -d "$RUNNER_TEMP/New & (1)"
           node tests/check.mjs --unpacked "$RUNNER_TEMP/New & (1)/yt-light"
+          unzip -q dist/yt-light-firefox.zip -d "$RUNNER_TEMP/firefox"
+          node tests/check.mjs --firefox "$RUNNER_TEMP/firefox"
 
-      - name: Pack and unpack the zip on Windows
+      - name: Pack and unpack the zips on Windows
         if: runner.os == 'Windows'
         shell: powershell
         run: |
@@ -55,6 +72,9 @@ jobs:
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\dist\yt-light.zip", "$env:RUNNER_TEMP\New & (1)")
           node tests/check.mjs --unpacked "$env:RUNNER_TEMP\New & (1)\yt-light"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\dist\yt-light-firefox.zip", "$env:RUNNER_TEMP\firefox")
+          node tests/check.mjs --firefox "$env:RUNNER_TEMP\firefox"
           exit $LASTEXITCODE
 
       # A file from an older version must go on an update, and any other file must stay.

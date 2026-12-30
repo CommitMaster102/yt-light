@@ -25,11 +25,12 @@ esac
 # This file is in the setup folder, and the extension is one level up.
 ROOT=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")/.." && pwd)
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/yt-light.XXXXXX")
-trap 'rm -rf "$WORK"' EXIT
+NEW=
+trap 'rm -rf "$WORK" ${NEW:+"$NEW"}' EXIT
 
 # ---------- where it goes ----------
 
-# These folders must never change: the browser ties your settings to the folder path.
+# These folders must never change: the browser loads YT Light from them.
 if [ "$SYSTEM" = mac ]; then
   NORMAL="$HOME/Library/Application Support/YT Light"
   FOLDERS=("$NORMAL")
@@ -60,14 +61,17 @@ ours() { grep -Eqs '"name"[[:space:]]*:[[:space:]]*"YT Light"' "$1/manifest.json
 
 version_of() { sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1/manifest.json" | head -n 1; }
 
-# The files in a folder that can belong to the extension. The manifest comes first.
+# The files in a folder that can belong to the extension. The manifest goes last. Its version tells the settings page that
+# every other file is there, and an update that stops halfway keeps the old version, so it can be done again.
 extension_files() {
   (
     cd "$1" || exit 1
-    for file in manifest.json *.js *.css *.html; do
+    for file in *.js *.css *.html; do
       if [ -f "$file" ]; then printf '%s\n' "$file"; fi
     done
     if [ -d icons ]; then find icons -type f \( -name '*.png' -o -name '*.svg' \) ! -name '.*'; fi
+    if [ -d _locales ]; then find _locales -type f -name messages.json; fi
+    if [ -f manifest.json ]; then echo manifest.json; fi
   )
 }
 
@@ -141,16 +145,19 @@ remove() {
     else
       # The manifest and the list go last, so that a remove that stops halfway can be run again.
       own_files "$dir" | grep -vx 'manifest\.json' >"$WORK/old" || true
-      printf '%s\n' manifest.json .yt-light-new .DS_Store icons/.DS_Store "$LIST" >>"$WORK/old"
+      rm -rf "$dir"/.yt-light-new*
+      printf '%s\n' manifest.json .DS_Store icons/.DS_Store _locales/.DS_Store "$LIST" >>"$WORK/old"
       while IFS= read -r file; do rm -f "$dir/$file" || { left=yes; continue 2; }; done <"$WORK/old"
       # Folders go only when they are empty.
-      if [ -d "$dir/icons" ]; then find "$dir/icons" -depth -type d -exec rmdir {} \; 2>/dev/null || true; fi
+      for file in icons _locales; do
+        if [ -d "$dir/$file" ]; then find "$dir/$file" -depth -type d -exec rmdir {} \; 2>/dev/null || true; fi
+      done
       if rmdir "$dir" 2>/dev/null; then say "Removed: $dir"
       else say "Removed. Files that are not part of YT Light were left in: $dir"; fi
       gone=yes
     fi
   done
-  if [ -n "$gone" ]; then say 'Now click Remove on YT Light in the extensions page of your browser. That also deletes its settings.'
+  if [ -n "$gone" ]; then say 'Now click Remove on YT Light in the extensions page of your browser.'
   elif [ -z "$left" ]; then say 'YT Light is not installed. Nothing to remove.'; fi
   [ -z "$left" ] || exit 1
 }
@@ -243,7 +250,7 @@ else
   flatpak_app 'Opera GX' opera://extensions com.opera.opera-gx
 fi
 if [ "$COUNT" = 0 ]; then
-  say 'No known browser was found. Other Chromium browsers may work. Firefox does not.'
+  say 'No known browser was found. Other Chromium browsers may work. Firefox needs yt-light-firefox.zip instead.'
   add 'your browser' chrome://extensions "$NORMAL"
   [ -n "$OPTION" ] || printf '\n'
 fi
@@ -320,25 +327,30 @@ ours "$ROOT" || fail 'The extension files were not found next to this setup. Dow
 
 # ---------- files ----------
 
-# Each file is copied under another name first and then renamed, so a file is never half written.
+# All files are first copied to a folder beside the old ones, and then renamed into their places. So a full disk or a stop while
+# they are copied leaves the old version as it was. Each run has a folder of its own, because 2 can run at once.
 copy_to() {
-  local dir=$1 new="$1/.yt-light-new" file
+  local dir=$1 file
   if [ -e "$dir" ] && ! made_here "$dir" && [ -n "$(ls -A "$dir")" ]; then
     fail "This folder holds other files, so nothing was changed there. Move them away and run this again: $dir"
   fi
   extension_files "$ROOT" >"$WORK/new"
   # The new names join the list before the first file is copied, and the old ones leave it at the end.
-  { mkdir -p "$dir" && cat "$WORK/new" >>"$dir/$LIST"; } || fail "This folder cannot be written to: $dir"
+  { mkdir -p "$dir" && cat "$WORK/new" >>"$dir/$LIST" && NEW=$(mktemp -d "$dir/.yt-light-new.XXXXXX"); } || fail "This folder cannot be written to: $dir"
   while IFS= read -r file; do
-    { mkdir -p "$(dirname "$dir/$file")" && cp "$ROOT/$file" "$new" && mv -f "$new" "$dir/$file"; } || {
-      rm -f "$new"
-      fail "$file could not be copied. See the message above."
-    }
+    { mkdir -p "$(dirname "$NEW/$file")" && cp "$ROOT/$file" "$NEW/$file"; } || fail "$file could not be copied, so nothing was changed. See the message above."
   done <"$WORK/new"
-  # Files that this version no longer has.
+  while IFS= read -r file; do
+    { mkdir -p "$(dirname "$dir/$file")" && mv -f "$NEW/$file" "$dir/$file"; } || fail "$file could not be replaced. See the message above."
+  done <"$WORK/new"
+  rm -rf "$NEW"
+  NEW=
+  # What a run left here that was stopped by force.
+  find "$dir" -maxdepth 1 -name '.yt-light-new*' -mmin +60 -exec rm -rf {} +
+  # Files that this version no longer has. The browser refuses an extension with an empty folder for a language.
   own_files "$dir" >"$WORK/old"
   while IFS= read -r file; do
-    if ! grep -Fqx -e "$file" "$WORK/new"; then rm -f "$dir/$file"; fi
+    if ! grep -Fqx -e "$file" "$WORK/new"; then rm -f "$dir/$file"; rmdir "$(dirname "$dir/$file")" 2>/dev/null || true; fi
   done <"$WORK/old"
   cp "$WORK/new" "$dir/$LIST"
 }
@@ -432,6 +444,7 @@ say 'YT Light is in this folder. Keep it there:'
 say "  $DIR"
 if [ -n "$COPIED" ]; then say 'The folder path is on your clipboard.'; fi
 printf '\n'
+if [ -n "${UPDATED[n]}" ]; then say 'If the settings page of YT Light shows the new version, you are done.'; printf '\n'; fi
 if [ -z "$OPENED" ]; then say "Type this in the address bar of $NAME:"; say "  $PAGE"; fi
 if [ -n "${UPDATED[n]}" ]; then
   say 'Click the reload arrow on YT Light and reload your YouTube tabs.'

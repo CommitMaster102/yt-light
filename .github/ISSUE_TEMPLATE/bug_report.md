@@ -22,6 +22,7 @@ labels: bug
 - [ ] A live stream
 - [ ] A playlist
 - [ ] A video embedded on another website
+- [ ] YouTube Music
 - [ ] The settings page
 
 **Link to the video, if it happens on one video only**

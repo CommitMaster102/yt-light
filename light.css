@@ -27,6 +27,8 @@ html.ytl-theme[dark] :is(#subscribe-button, ytd-subscribe-button-renderer, yt-su
 #ytl-bar button:hover, #ytl-bar button.on, #ytl-bar [aria-expanded="true"] { color: var(--ytl); }
 #ytl-bar [data-ytl="speed"] { min-width: 48px; }
 #ytl-bar svg { display: block; width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
+/* A new version is out. */
+#ytl-bar .ytl-new::before { content: ""; position: absolute; top: 6px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #ff4e45; }
 /* The arrow beside a button opens its options. */
 #ytl-bar [data-more] { min-width: 18px; margin-left: -6px; padding: 0; }
 #ytl-bar [data-more]::before { content: ""; display: block; margin: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
@@ -43,6 +45,10 @@ html.ytl-theme[dark] :is(#subscribe-button, ytd-subscribe-button-renderer, yt-su
 #ytl-panel input { display: block; width: 100%; margin: 6px 0 0; accent-color: var(--ytl); cursor: pointer; }
 #ytl-panel button { padding: 6px 12px; border: 0; border-radius: 16px; background: rgba(128, 128, 128, .25); color: inherit; font: inherit; cursor: pointer; }
 #ytl-panel button:hover { background: rgba(128, 128, 128, .45); }
+#ytl-panel .ytl-picks p { flex-basis: 100%; }
+#ytl-panel .ytl-picks b { font-weight: 500; }
+#ytl-panel .ytl-picks button { max-width: 260px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--ytl); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ytl-panel small { display: block; font-size: 11px; opacity: .75; }
 #ytl-panel .ytl-close { padding: 0; width: 28px; height: 28px; font-size: 20px; line-height: 1; }
 
 [data-ytl-size="small"] ytd-watch-flexy:not([theater]):not([fullscreen]) #player-container-outer { max-width: calc(min(100%, var(--ytd-watch-flexy-max-player-width, 100%)) * var(--ytl-size)) !important; min-width: 0 !important; }
@@ -50,17 +56,36 @@ html.ytl-theme[dark] :is(#subscribe-button, ytd-subscribe-button-renderer, yt-su
 
 .ytl-no-cards :is(.ytp-ce-element, .ytp-cards-teaser, .ytp-cards-button, .ytp-iv-player-content, .ytp-fullscreen-grid-stills-container) { display: none !important; }
 
-/* YouTube names this box for a page transition, which would keep the raised player underneath the sidebar. */
-:is(.ytl-mini, .ytl-cinema) #player-container { view-transition-name: none !important; }
+/* YouTube names these boxes for a page transition, which would keep the raised player underneath the sidebar and the header. The
+   second one holds the player in theater mode. */
+:is(.ytl-mini, .ytl-cinema) :is(#player-container, #player-full-bleed-container) { view-transition-name: none !important; }
 
 #ytl-backdrop { position: fixed; inset: 0; z-index: 2090; background: #000; }
+/* In full screen there is no page around the video, and this would cover the video itself. */
+:fullscreen #ytl-backdrop { display: none; }
 .ytl-cinema #movie_player { z-index: 2100 !important; }
 
-.ytl-mini #movie_player { position: fixed !important; inset: 15px 15px auto auto !important; width: var(--ytl-mini) !important; height: calc(var(--ytl-mini) * 9 / 16) !important; z-index: 2100 !important; border-radius: 6px; background: #000; }
+.ytl-mini #movie_player { --ytl-w: min(var(--ytl-mini) * min(1, var(--ytl-ratio)), 100vw - 30px, (100vh - 30px) * var(--ytl-ratio)); --ytl-h: calc(var(--ytl-w) / var(--ytl-ratio)); position: fixed !important; inset: 15px 15px auto auto !important; width: var(--ytl-w) !important; height: var(--ytl-h) !important; z-index: 2100 !important; border-radius: 6px; background: #000; touch-action: none; }
 .ytl-mini #movie_player .ytp-chrome-bottom { width: calc(100% - 24px) !important; left: 12px !important; }
 [data-ytl-corner="top-left"].ytl-mini #movie_player { inset: 15px auto auto 15px !important; }
 [data-ytl-corner="bottom-right"].ytl-mini #movie_player { inset: auto 15px 15px auto !important; }
 [data-ytl-corner="bottom-left"].ytl-mini #movie_player { inset: auto auto 15px 15px !important; }
+/* A dragged mini player. The percentages are of the window without its scroll bar. */
+[data-ytl-corner="free"].ytl-mini #movie_player { inset: calc((100% - var(--ytl-h)) * var(--ytl-y)) auto auto calc((100% - var(--ytl-w)) * var(--ytl-x)) !important; }
+
+/* The close button and the resize handle show while the mouse is over the mini player. */
+.ytl-mini-close, .ytl-mini-size { display: none; position: absolute; z-index: 70; opacity: 0; }
+.ytl-mini :is(.ytl-mini-close, .ytl-mini-size) { display: block; }
+.ytl-mini #movie_player:hover :is(.ytl-mini-close, .ytl-mini-size), .ytl-mini-close:focus-visible { opacity: 1; }
+@media (hover: none) { .ytl-mini :is(.ytl-mini-close, .ytl-mini-size) { opacity: 1; } }
+.ytl-mini-close { top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .7); color: #fff; font: 20px/28px Arial, sans-serif; cursor: pointer; }
+[data-ytl-handle="top-right"] .ytl-mini-close { right: auto; left: 6px; }
+.ytl-mini-size { width: 18px; height: 18px; touch-action: none; }
+.ytl-mini-size::before { content: ""; position: absolute; inset: 3px; border: solid #fff; border-width: 3px 0 0 3px; filter: drop-shadow(0 0 2px #000); }
+[data-ytl-handle="top-left"] .ytl-mini-size { top: 0; left: 0; cursor: nwse-resize; }
+[data-ytl-handle="top-right"] .ytl-mini-size { top: 0; right: 0; cursor: nesw-resize; transform: scaleX(-1); }
+[data-ytl-handle="bottom-left"] .ytl-mini-size { bottom: 0; left: 0; cursor: nesw-resize; transform: scaleY(-1); }
+[data-ytl-handle="bottom-right"] .ytl-mini-size { bottom: 0; right: 0; cursor: nwse-resize; transform: scale(-1); }
 
 .ytl-animate.ytl-mini #movie_player { animation: ytl-in .2s ease-out; }
 @keyframes ytl-in { from { opacity: 0; transform: scale(.8); } }
@@ -78,5 +103,15 @@ reel-action-bar-view-model { animation: ytl-column 1ms; }
 [dark] #ytl-shorts { color: #f1f1f1; }
 #ytl-shorts:hover { background: rgba(128, 128, 128, .45); }
 #ytl-shorts svg { display: block; width: 24px; height: 24px; fill: currentColor; }
-#ytl-shorts:is(:hover, :focus-visible)::after { content: attr(data-tip); position: absolute; left: 56px; top: 10px; z-index: 2200; padding: 6px 10px; border-radius: 6px; background: #212121; color: #fff; font: 13px/1.4 Roboto, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
-#ytl-panel[data-name="shorts"] { position: fixed; right: 88px; bottom: 24px; z-index: 2200; width: 300px; max-height: calc(100vh - 120px); overflow-y: auto; grid-template-columns: 1fr; background: #212121; color: #f1f1f1; box-shadow: 0 4px 24px rgba(0, 0, 0, .5); }
+#ytl-shorts:is(:hover, :focus-visible):not([aria-expanded="true"])::after { content: attr(data-tip); position: absolute; left: 56px; top: 10px; z-index: 2200; padding: 6px 10px; border-radius: 6px; background: #212121; color: #fff; font: 13px/1.4 Roboto, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
+#ytl-panel[data-name="all"] { position: fixed; right: 88px; bottom: 24px; z-index: 2200; box-sizing: border-box; width: min(332px, 100vw - 104px); max-height: calc(100vh - 92px); overflow-y: auto; grid-template-columns: 1fr; background: #212121; color: #f1f1f1; color-scheme: dark; box-shadow: 0 4px 24px rgba(0, 0, 0, .5); }
+
+/* YouTube Music: the button in the bar below, and the panel above that bar. In full screen, the panel is there too. */
+#ytl-music { position: relative; flex: none; width: 36px; height: 36px; margin: 4px; padding: 6px; border: 0; border-radius: 50%; background: none; color: #909090; cursor: pointer; }
+#ytl-music:is(:hover, :focus-visible, [aria-expanded="true"]) { color: #fff; }
+/* The new version of that bar has other buttons. */
+ytmusic-miniplayer #ytl-music { width: 32px; height: 32px; margin: 0; padding: 4px; background: rgba(255, 255, 255, .1); color: #fff; }
+ytmusic-miniplayer #ytl-music:hover { background: rgba(255, 255, 255, .2); }
+#ytl-music svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+#ytl-music:is(:hover, :focus-visible):not([aria-expanded="true"])::after { content: attr(data-tip); position: absolute; right: 0; bottom: 44px; z-index: 2200; padding: 6px 10px; border-radius: 6px; background: #212121; color: #fff; font: 13px/1.4 Roboto, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
+#ytl-panel.ytl-above-bar { right: 16px; bottom: 84px; max-height: calc(100vh - 170px); width: min(372px, 100vw - 32px); }
