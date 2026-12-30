@@ -1,6 +1,6 @@
 name: Release
 
-# Actions > Release > Run workflow publishes the version that is in manifest.json, with the zip that build.sh makes.
+# Actions > Release > Run workflow publishes the version that is in manifest.json, with the zips that build.sh makes.
 # It stops by itself if that version is already published.
 on:
   workflow_dispatch:
@@ -25,4 +25,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./manifest.json').version")
-          gh release create "v$version" dist/yt-light.zip --target "$GITHUB_SHA" --generate-notes
+          gh release create "v$version" dist/yt-light.zip dist/yt-light-firefox.zip --target "$GITHUB_SHA" --generate-notes

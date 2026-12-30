@@ -10,6 +10,7 @@
 **Closes** #
 
 - [ ] A new setting has a default in `defaults.js`
-- [ ] It asks for no new permission and makes no network calls
-- [ ] Tried on a normal video, on Shorts and on an embedded video, or says why not
+- [ ] A new text is in every language in `_locales`
+- [ ] It asks for no new permission and makes no new network calls
+- [ ] Tried on a normal video, on Shorts, on an embedded video and on YouTube Music, or says why not
 - [ ] The version is raised in `manifest.json`
