@@ -1,0 +1,14 @@
+{
+  "name": "yt-light-tests",
+  "private": true,
+  "type": "module",
+  "description": "Only for tests and benchmarks. The extension itself needs none of this.",
+  "scripts": {
+    "check": "node tests/check.mjs",
+    "test": "node tests/check.mjs && node --test --test-concurrency=1 tests/player.test.mjs tests/settings.test.mjs tests/languages.test.mjs tests/firefox.test.mjs tests/setup.test.mjs",
+    "bench": "node bench/bench.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

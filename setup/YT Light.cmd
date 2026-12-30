@@ -27,27 +27,29 @@ function Test-YTLight($folder) {
     try { return ([IO.File]::ReadAllText($file) | ConvertFrom-Json).name -eq 'YT Light' } catch { return $false }
 }
 
-# The files under one folder of icons, as paths that start with that folder's name.
-function Get-Icons($folder, $name) {
+# The files of these types in a folder and below it, as paths that start with that folder's name.
+function Get-Below($folder, $name, $types) {
     foreach ($item in Get-ChildItem -LiteralPath $folder -Force) {
-        if ($item.PSIsContainer) { Get-Icons $item.FullName "$name\$($item.Name)" }
-        elseif ('.png', '.svg' -contains $item.Extension) { "$name\$($item.Name)" }
+        if ($item.PSIsContainer) { Get-Below $item.FullName "$name\$($item.Name)" $types }
+        elseif ($types -contains $item.Extension) { "$name\$($item.Name)" }
     }
 }
 
-# The files in a folder that can belong to the extension. The manifest comes first.
+# The files in a folder that can belong to the extension.
 function Get-ExtensionFiles($folder) {
     if (Test-Path -LiteralPath (Join-Path $folder 'manifest.json')) { 'manifest.json' }
     Get-ChildItem -LiteralPath $folder -Force | Where-Object { -not $_.PSIsContainer -and '.js', '.css', '.html' -contains $_.Extension } | ForEach-Object { $_.Name }
     $icons = Join-Path $folder 'icons'
-    if (Test-Path -LiteralPath $icons -PathType Container) { Get-Icons $icons 'icons' }
+    if (Test-Path -LiteralPath $icons -PathType Container) { Get-Below $icons 'icons' @('.png', '.svg') }
+    $texts = Join-Path $folder '_locales'
+    if (Test-Path -LiteralPath $texts -PathType Container) { Get-Below $texts '_locales' @('.json') }
 }
 
 # The setup keeps a list of the files it put in the folder. An update or a remove deletes only those,
 # so your own files stay. The files next to this setup count too, in case the list is missing.
 function Get-OwnFiles {
     $known = @(Get-ExtensionFiles $Source)
-    if (Test-Path -LiteralPath $List -PathType Leaf) { $known += [IO.File]::ReadAllLines($List) }
+    if (Test-Path -LiteralPath $List -PathType Leaf) { $known += Retry { [IO.File]::ReadAllLines($List) } }
     Get-ExtensionFiles $Dir | Where-Object { $known -contains $_ }
 }
 
@@ -55,6 +57,13 @@ function Get-OwnFiles {
 function Test-MadeHere { (Test-YTLight $Dir) -or (Test-Path -LiteralPath $List -PathType Leaf) }
 
 function Test-Empty($folder) { -not (Get-ChildItem -LiteralPath $folder -Force | Select-Object -First 1) }
+
+# Deletes a folder, and the ones in it first. Each goes only when it is empty.
+function Remove-Empty($folder) {
+    if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return }
+    foreach ($item in @(Get-ChildItem -LiteralPath $folder -Force)) { if ($item.PSIsContainer) { Remove-Empty $item.FullName } }
+    if (Test-Empty $folder) { [IO.Directory]::Delete($folder) }
+}
 
 # True when the installed files are the same as the ones next to this setup.
 function Test-Current {
@@ -96,6 +105,14 @@ function Find-Browsers {
     }
 }
 
+# The browser or an antivirus can hold a file for a moment.
+function Retry($work) {
+    for ($i = 1; ; $i++) {
+        try { & $work; return } catch { if ($i -ge 5) { throw } }
+        Start-Sleep -Milliseconds 200
+    }
+}
+
 function Install {
     if (-not (Test-YTLight $Source)) {
         Fail "The extension files were not found next to this setup.`n  If you downloaded a ZIP, extract all of it first, then run setup\YT Light.cmd from the extracted folder."
@@ -108,18 +125,44 @@ function Install {
     $new = @(Get-ExtensionFiles $Source)
     # The new names join the list before the first file is copied, and the old ones leave it at the end.
     $null = [IO.Directory]::CreateDirectory($Dir)
-    [IO.File]::AppendAllLines($List, [string[]]$new)
-    foreach ($name in $new) {
-        $to = Join-Path $Dir $name
-        $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $to))
-        if ([IO.File]::Exists($to)) { [IO.File]::SetAttributes($to, 'Normal') }
-        [IO.File]::Copy((Join-Path $Source $name), $to, $true)
+    Retry { [IO.File]::AppendAllLines($List, [string[]]$new) }
+    # What a run left here that was stopped by force.
+    Get-ChildItem -LiteralPath $Dir -Force -Filter '.yt-light-new.*' | Where-Object { $_.LastWriteTime -lt (Get-Date).AddHours(-1) } | ForEach-Object { [IO.Directory]::Delete($_.FullName, $true) }
+    # All files are first copied to a folder beside the old ones, and then moved into their places. So a full disk or a stop
+    # while they are copied leaves the old version as it was. Each run has a folder of its own, because 2 can run at once.
+    $temp = Join-Path $Dir ('.yt-light-new.' + [IO.Path]::GetRandomFileName())
+    try {
+        foreach ($name in $new) {
+            $to = Join-Path $temp $name
+            $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $to))
+            Retry { [IO.File]::Copy((Join-Path $Source $name), $to) }
+        }
+        # The manifest goes last. Its version tells the settings page that every other file is there, and an update that stops
+        # halfway keeps the old version, so it can be done again.
+        foreach ($name in @($new -ne 'manifest.json') + 'manifest.json') {
+            $from = Join-Path $temp $name
+            $to = Join-Path $Dir $name
+            $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $to))
+            Retry {
+                if ([IO.File]::Exists($to)) {
+                    [IO.File]::SetAttributes($to, 'Normal')
+                    [IO.File]::Replace($from, $to, [NullString]::Value)
+                }
+                else { [IO.File]::Move($from, $to) }
+            }
+        }
     }
+    finally { if ([IO.Directory]::Exists($temp)) { [IO.Directory]::Delete($temp, $true) } }
     # Files that this version no longer has.
     foreach ($name in @(Get-OwnFiles)) {
-        if ($new -notcontains $name) { Remove-Item -LiteralPath (Join-Path $Dir $name) -Force }
+        if ($new -contains $name) { continue }
+        $old = Join-Path $Dir $name
+        # A second setup at the same moment can be faster.
+        Retry { if ([IO.File]::Exists($old)) { [IO.File]::SetAttributes($old, 'Normal'); [IO.File]::Delete($old) } }
     }
-    [IO.File]::WriteAllLines($List, [string[]]$new)
+    # The browser refuses an extension with an empty folder for a language.
+    Remove-Empty (Join-Path $Dir '_locales')
+    Retry { [IO.File]::WriteAllLines($List, [string[]]$new) }
 }
 
 # No browser opens its extensions page from a command line: it shows a new tab instead.
@@ -131,11 +174,12 @@ function Show-Steps($updated) {
     Write-Host "`n  YT Light is in this folder:" -ForegroundColor Green
     Write-Host "    $Dir"
     if ($copied) { Write-Host '  The folder path is on your clipboard.' }
+    if ($updated) { Write-Host "`n  If the settings page of YT Light shows the new version, you are done." }
     Write-Host "`n  Type this in the address bar of your browser:"
     foreach ($b in $browsers) { Write-Host ('    {0,-15}{1}' -f $b.Name, $b.Page) }
     if (-not $browsers) {
         Write-Host '    chrome://extensions'
-        Write-Host '  No known browser was found. Other Chromium browsers may work. Firefox does not.'
+        Write-Host '  No known browser was found. Other Chromium browsers may work. Firefox needs yt-light-firefox.zip instead.'
     }
     if ($updated) {
         Write-Host "`n  Then click the reload arrow on YT Light and reload your YouTube tabs."
@@ -166,13 +210,12 @@ function Remove-YTLight {
         $file = Join-Path $Dir $name
         if (Test-Path -LiteralPath $file -PathType Leaf) { Remove-Item -LiteralPath $file -Force }
     }
-    # Folders go only when they are empty.
-    foreach ($folder in (Join-Path $Dir 'icons'), $Dir) {
-        if ((Test-Path -LiteralPath $folder -PathType Container) -and (Test-Empty $folder)) { [IO.Directory]::Delete($folder) }
-    }
+    Get-ChildItem -LiteralPath $Dir -Force -Filter '.yt-light-new.*' | ForEach-Object { [IO.Directory]::Delete($_.FullName, $true) }
+    foreach ($folder in 'icons', '_locales') { Remove-Empty (Join-Path $Dir $folder) }
+    if (Test-Empty $Dir) { [IO.Directory]::Delete($Dir) }
     Write-Host '  Removed.' -ForegroundColor Green
     if (Test-Path -LiteralPath $Dir) { Write-Host "  Files that are not part of YT Light were left in:`n  $Dir" }
-    Write-Host '  Now click Remove on YT Light in the extensions page of your browser. That also deletes its settings.'
+    Write-Host '  Now click Remove on YT Light in the extensions page of your browser.'
 }
 
 try {
@@ -181,7 +224,7 @@ try {
         exit 2
     }
     if (-not $env:LOCALAPPDATA) { Fail 'Windows did not say where your app folder is.' }
-    # The folder must never change: the browser ties your settings to it.
+    # The folder must never change: the browser loads YT Light from it.
     $Dir = Join-Path $env:LOCALAPPDATA 'YT Light'
     $List = Join-Path $Dir '.yt-light-files'
     # This file is in the setup folder, and the extension is one level up.
