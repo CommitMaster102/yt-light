@@ -123,7 +123,7 @@ function youtube(videos, clips) {
       paused = 0;
       draw();
       if (!corner.hidden) return load(now.clip);
-      if (location.pathname + location.search !== `/watch?v=${now.id}`) history.pushState({}, '', `/watch?v=${now.id}`);
+      if (!location.pathname.startsWith('/embed/') && location.pathname + location.search !== `/watch?v=${now.id}`) history.pushState({}, '', `/watch?v=${now.id}`);
       browse.hidden = true; watch.hidden = false; document.documentElement.scrollTop = 0;
       setData();
       if (late) { late = false; player.remove(); finish(); }
@@ -181,7 +181,7 @@ function youtube(videos, clips) {
     return;
   }
   if (location.pathname === '/') { watch.hidden = true; browse.hidden = false; now = { name: 'talk', ...videos.talk }; finish(); return; }
-  site.ready = site.open(Object.keys(videos).find((name) => location.search.includes(videos[name].id)));
+  site.ready = site.open(Object.keys(videos).find((name) => location.href.includes(videos[name].id)));
 }
 
 // The stand-in for YouTube Music. Its names and its behavior are the ones seen there on 2026-12-28. The site then had 2 versions

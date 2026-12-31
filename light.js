@@ -2,6 +2,7 @@
   'use strict';
   const EMBED = location.pathname.startsWith('/embed/');
   const MUSIC = location.hostname === 'music.youtube.com';
+  const SITE = 'https://www.youtube.com', MUSIC_SITE = 'https://music.youtube.com', PLAYER_SITE = 'https://www.youtube-nocookie.com';
   const LEVELS = { 4320: 'highres', 2160: 'hd2160', 1440: 'hd1440', 1080: 'hd1080', 720: 'hd720', 480: 'large', 360: 'medium', 240: 'small', 144: 'tiny' };
   const root = document.documentElement;
   const $ = (selector) => document.querySelector(selector);
@@ -30,12 +31,31 @@
     return values.length ? text.replace(/\$(\d)/g, (_, number) => values[number - 1]) : text;
   };
 
-  // YouTube refuses to play an embedded video that was opened straight from its own site. The pop-up window therefore stops
-  // loading and shows the same video in a frame, where the player accepts it.
-  if (EMBED && top === self && location.hash === '#yt-light') {
+  // The pop-up window has 3 layers. The window itself is on YouTube's own site, because browsers start a video with sound only
+  // on a site where the user often plays some. YouTube's player refuses to run in a page of that site, so a frame of
+  // youtube-nocookie.com is around the player. Both of these pages stop loading and only hold the next layer. The number after
+  // "#yt-light=" is the volume of the page that opened the window, and the player gets it in the name of its frame.
+  if (EMBED && location.hash.startsWith('#yt-light=')) {
     stop();
     const frame = document.createElement('iframe');
-    frame.src = location.href.split('#')[0];
+    if (top === self) {
+      frame.src = location.href.replace(SITE, PLAYER_SITE);
+      // The player is on another site than YouTube's tabs, so the window passes on when a video starts on either side.
+      const tabs = new BroadcastChannel('yt-light');
+      const toPlayer = (began) => frame.contentWindow?.frames[0]?.postMessage(began, PLAYER_SITE);
+      const fromMusic = document.referrer.startsWith(MUSIC_SITE);
+      tabs.onmessage = ({ data }) => toPlayer(data);
+      addEventListener('message', ({ origin, data }) => {
+        if (typeof data !== 'number') return;
+        if (origin === MUSIC_SITE) toPlayer(data);
+        if (origin !== PLAYER_SITE) return;
+        tabs.postMessage(data);
+        if (fromMusic) opener?.postMessage(data, MUSIC_SITE);
+      });
+    } else {
+      frame.src = location.href.split('#')[0];
+      frame.name = location.hash.slice(1);
+    }
     frame.allow = 'autoplay; fullscreen; picture-in-picture';
     frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#000';
     const body = document.createElement('body');
@@ -44,6 +64,10 @@
     document.title = 'YouTube';
     return;
   }
+
+  // The volume for the player in the pop-up window, and undefined everywhere else.
+  const popupVolume = EMBED ? /^yt-light=(\d+)$/.exec(window.name)?.[1] : undefined;
+  const POPUP = popupVolume !== undefined;
 
   // YouTube's player reads this saved preference before it loads a video, so the first segment already has the right quality.
   // The value 0 leaves the choice to YouTube.
@@ -270,6 +294,7 @@
     video = target;
     const isNew = player !== owner;
     player = owner;
+    if (isNew && POPUP) player.setVolume(+popupVolume);
     // An embedded video has its controls outside the player element, so there the whole small page listens. YouTube Music
     // shows the cover of a song instead of the player, and only the bar below while the user looks for other music.
     for (const area of EMBED ? [root] : MUSIC ? document.querySelectorAll('ytmusic-player, ytmusic-player-bar, ytmusic-miniplayer') : [player]) {
@@ -336,16 +361,30 @@
     if (changed) reload();
   };
 
-  // Starting a video pauses the ones in other tabs. When 2 start within a second, they would pause each other, so there the
-  // later one plays on. And one that was paused before its event came says nothing.
+  // Starting a video pauses the ones in other tabs and in the pop-up window. When 2 start within a second, they would pause
+  // each other, so there the later one plays on. And one that was paused before its event came says nothing.
+  let popup;
   const watchOthers = () => {
-    const channel = new BroadcastChannel('yt-light');
+    const channel = POPUP ? null : new BroadcastChannel('yt-light');
     let began = 0;
-    channel.onmessage = ({ data }) => {
+    const hear = (data) => {
       const later = began - data;
       if (settings.pauseOthers && video && !video.paused && !(later > 0 && later < 1000)) player.pauseVideo();
     };
-    announce = () => { began = Date.now() + Math.random(); if (settings.pauseOthers) channel.postMessage(began); };
+    if (channel) channel.onmessage = ({ data }) => hear(data);
+    // The channel stays within one site. The player in the pop-up window and YouTube Music are on others, so they talk to the
+    // window itself. After a reload, YouTube Music knows its window again from the first message.
+    if (POPUP || MUSIC) addEventListener('message', ({ origin, data, source }) => {
+      if (origin !== SITE || typeof data !== 'number') return;
+      popup = source;
+      hear(data);
+    });
+    announce = () => {
+      began = Date.now() + Math.random();
+      if (!settings.pauseOthers) return;
+      channel?.postMessage(began);
+      if (POPUP) top.postMessage(began, SITE); else if (MUSIC) popup?.postMessage(began, SITE);
+    };
     document.addEventListener('play', ({ target }) => { if (!target.paused && target.closest?.('#movie_player, #shorts-player')) announce(); }, true);
   };
 
@@ -504,8 +543,9 @@
       const { video_id: id } = player.getVideoData();
       const list = location.pathname === '/watch' && new URLSearchParams(location.search).get('list');
       const query = new URLSearchParams({ autoplay: 1, start: Math.floor(timeNow()), ...(list && { list }) });
+      const volume = player.isMuted() ? 0 : Math.round(player.getVolume());
       player.pauseVideo();
-      open(`https://www.youtube-nocookie.com/embed/${id}?${query}#yt-light`, 'yt-light-popup', `popup,width=${width},height=${height}`);
+      popup = open(`${SITE}/embed/${id}?${query}#yt-light=${volume}`, 'yt-light-popup', `popup,width=${width},height=${height}`);
     },
     speed() { toggleOptions('speed'); },
     filters() {
@@ -1066,9 +1106,9 @@
     document.addEventListener('loadstart', (event) => attach(event.target), true);
     document.addEventListener('timeupdate', onFirstProgress, true);
     addEventListener('pagehide', flush);
+    if (!EMBED || POPUP) watchOthers();
     if (EMBED) return;
     addEventListener('keydown', onKey, true);
-    watchOthers();
     // Music is often meant to start in the background.
     if (!MUSIC) holdBackground();
     document.addEventListener('fullscreenchange', () => { if (!isSingle()) toggleAll(false); });

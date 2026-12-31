@@ -18,6 +18,35 @@ const on = (name, run, place) => async () => {
   try { await run(page); assert.deepEqual(page.errors, []); } finally { await page.close(); }
 };
 const settle = (page, ms = 700) => page.waitForTimeout(ms);
+// Browsers let YouTube's own site start a video with sound, and not youtube-nocookie.com, so the window has to be on the first
+// one. YouTube's player refuses to run right inside that site, so the frame around it has to be on the second one.
+const openPopup = async (page, click) => {
+  const opened = page.waitForEvent('popup');
+  await click();
+  const popup = await opened;
+  // A window behind another one draws nothing, so these look at a timer and not at each frame.
+  await popup.waitForFunction(() => frames[0]?.length === 1, null, { polling: 100, timeout: 5000 });
+  const player = popup.frames().find((frame) => frame.parentFrame()?.parentFrame());
+  await player.waitForFunction(() => document.querySelector('video')?.currentTime > 0 && !document.querySelector('video').paused, null, { polling: 100, timeout: 5000 });
+  return { popup, player };
+};
+const paused = (target) => target.evaluate(() => document.querySelector('video').paused);
+const play = async (target) => { await settle(target, 1100); await target.evaluate(() => document.querySelector('video').play()); };
+const isPaused = (target) => target.waitForFunction(() => document.querySelector('video').paused, null, { polling: 100, timeout: 5000 });
+const takesTurns = async (page, click) => {
+  await page.evaluate(() => document.querySelector('#movie_player').setVolume(35));
+  const { popup, player } = await openPopup(page, click);
+  assert.deepEqual(popup.frames().map((frame) => new URL(frame.url()).host), ['www.youtube.com', 'www.youtube-nocookie.com', 'www.youtube-nocookie.com']);
+  assert.equal(await player.evaluate(() => document.querySelector('#movie_player').getVolume()), 35);
+  assert.equal(await paused(page), true);
+  await play(page);
+  await isPaused(player);
+  assert.equal(await paused(page), false);
+  await play(player);
+  await isPaused(page);
+  assert.equal(await paused(player), false);
+  return { popup, player };
+};
 const scroll = async (page, to) => { await page.evaluate((y) => scrollTo(0, y), to); await settle(page, 300); };
 const options = async (page, name) => { if (!await page.locator(`#ytl-panel[data-name="${name}"]`).count()) await page.locator(`[data-more="${name}"]`).click(); };
 const suggested = async (page, name) => { await options(page, name); return (await page.locator('.ytl-picks button').allInnerTexts()).map((text) => text.replace('\n', ': ')); };
@@ -712,6 +741,23 @@ describe('ads', () => {
     await page.waitForSelector('#ytl-bar');
     page.errors.length = 0; // Leaving a page can break off what it was loading.
   }));
+  test('the pop-up plays with the volume of the page, and only one of them plays at a time', on('talk', async (page) => {
+    const { popup, player } = await takesTurns(page, () => page.locator('[data-ytl="popup"]').click());
+    const other = await browser.open('music');
+    await isPaused(player);
+    await other.close();
+    await popup.close();
+  }));
+  test('the pop-up and the page can both play when the setting for that is off', on('talk', async (page) => {
+    await browser.store({ pauseOthers: false });
+    try {
+      const { popup, player } = await openPopup(page, () => page.locator('[data-ytl="popup"]').click());
+      await play(page);
+      await settle(page);
+      assert.deepEqual([await paused(page), await paused(player)], [false, false]);
+      await popup.close();
+    } finally { await browser.store({ pauseOthers: undefined }); }
+  }));
   test('the picture of an ad is not measured', on('dark', async (page) => {
     await page.evaluate(() => site.ad(true));
     assert.deepEqual(await suggested(page, 'filters'), []);
@@ -905,12 +951,24 @@ describe('YouTube Music', () => {
     await click(page, 'Screenshot');
     assert.match((await file).suggestedFilename(), /^music .*\.png$/);
   }));
+  test('only one of YouTube Music and its pop-up plays at a time, also after a reload', music('music', async (page) => {
+    const { popup, player } = await takesTurns(page, () => click(page, 'Pop-up window'));
+    await page.reload();
+    await page.waitForSelector('#ytl-music');
+    // The new page learns about the pop-up when a video starts there.
+    await player.evaluate(() => document.querySelector('video').pause());
+    await play(player);
+    await isPaused(page);
+    await play(page);
+    await isPaused(player);
+    await popup.close();
+  }));
   test('the pop-up gets the playlist of the song, and not the one of another open page', music('music', async (page) => {
     await page.evaluate(() => { window.open = (url) => { window.opened = url; }; });
     const popup = async () => { await click(page, 'Pop-up window'); return page.evaluate(() => window.opened); };
-    assert.match(await popup(), /embed\/musicBBBBBB\?autoplay=1&start=\d+&list=RDAMVMmusicBBBBBB#yt-light$/);
+    assert.match(await popup(), /embed\/musicBBBBBB\?autoplay=1&start=\d+&list=RDAMVMmusicBBBBBB#yt-light=100$/);
     await page.evaluate(() => site.browse());
-    assert.match(await popup(), /embed\/musicBBBBBB\?autoplay=1&start=\d+#yt-light$/);
+    assert.match(await popup(), /embed\/musicBBBBBB\?autoplay=1&start=\d+#yt-light=100$/);
   }));
   test('a new version of YT Light opens the page of the song again, also from another page', music('song', async (page) => {
     await page.evaluate(() => { document.querySelector('video').currentTime = 20; site.browse(); });
