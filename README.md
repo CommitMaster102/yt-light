@@ -61,7 +61,7 @@ A version below 1.5.0 has no such button. Download the newest zip, run its setup
 | Suggestions | The options of loop, volume boost, speed, filters and pop-up suggest what fits the open video: its chapter or most replayed part, the boost a quiet video needs, when it ends at each speed, and corrections for its picture |
 | Player size | A miniplayer button in the player's corner, with normal, cinema and window sizes and an animation |
 | Comments | A mini player while you read them, in the shape of the video. Drag it anywhere, resize it from its corner, or close it |
-| Pop-up | The video in its own window, with the volume of the page |
+| Pop-up | The video in its own window, with the volume of the page and the rest of its playlist |
 | Loop | The whole video or a part of it |
 | Volume boost | Louder than 100% |
 | Filters | Brightness, contrast, saturation and more |

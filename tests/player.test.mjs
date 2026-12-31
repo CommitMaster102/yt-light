@@ -24,10 +24,11 @@ const openPopup = async (page, click) => {
   const opened = page.waitForEvent('popup');
   await click();
   const popup = await opened;
-  // A window behind another one draws nothing, so these look at a timer and not at each frame.
   await popup.waitForFunction(() => frames[0]?.length === 1, null, { polling: 100, timeout: 5000 });
   const player = popup.frames().find((frame) => frame.parentFrame()?.parentFrame());
   await player.waitForFunction(() => document.querySelector('video')?.currentTime > 0 && !document.querySelector('video').paused, null, { polling: 100, timeout: 5000 });
+  // A video can play in a window that stays blank, so each of the 3 pages has to draw.
+  for (const frame of popup.frames()) assert.equal(await frame.evaluate(() => new Promise((done) => { requestAnimationFrame(() => done('draws')); setTimeout(() => done('blank'), 2000); })), 'draws');
   return { popup, player };
 };
 const paused = (target) => target.evaluate(() => document.querySelector('video').paused);
@@ -748,6 +749,21 @@ describe('ads', () => {
     await other.close();
     await popup.close();
   }));
+  test('the pop-up gets the videos after this one, also from a private playlist, and not the ones that are gone', on('talk', async (page) => {
+    const opened = async (list) => {
+      await page.evaluate((search) => history.replaceState({}, '', `/watch?v=talkAAAAAAA${search}`), list);
+      await page.locator('[data-ytl="popup"]').click();
+      return page.evaluate(() => { const { searchParams } = new URL(window.opened); return [searchParams.get('playlist'), searchParams.get('list')]; });
+    };
+    await page.evaluate(() => {
+      window.open = (url) => { window.opened = url; };
+      const item = (videoId, more) => ({ playlistPanelVideoRenderer: { videoId, ...more } });
+      const contents = [item('beforeAAAAA'), item('talkAAAAAAA'), item('goneAAAAAAA', { unplayableText: {} }), {}, item('musicBBBBBB'), item('darkCCCCCCC')];
+      document.body.append(Object.assign(document.createElement('yt-playlist-manager'), { getPlaylistData: () => ({ contents }) }));
+    });
+    assert.deepEqual(await opened('&list=LL'), ['talkAAAAAAA,musicBBBBBB,darkCCCCCCC', null]);
+    assert.deepEqual(await opened(''), [null, null]);
+  }));
   test('the pop-up and the page can both play when the setting for that is off', on('talk', async (page) => {
     await browser.store({ pauseOthers: false });
     try {
@@ -963,12 +979,18 @@ describe('YouTube Music', () => {
     await isPaused(player);
     await popup.close();
   }));
-  test('the pop-up gets the playlist of the song, and not the one of another open page', music('music', async (page) => {
-    await page.evaluate(() => { window.open = (url) => { window.opened = url; }; });
+  test('the pop-up gets the songs after this one in the queue, also from another page', music('music', async (page) => {
+    await page.evaluate(() => {
+      window.open = (url) => { window.opened = url; };
+      const song = (videoId) => Object.assign(document.createElement('ytmusic-player-queue-item'), { data: { videoId } });
+      const other = Object.assign(document.createElement('div'), { id: 'counterpart-renderer' });
+      other.append(song('otherBBBBBB'));
+      document.querySelector('ytmusic-app').append(song('beforeBBBBB'), song('musicBBBBBB'), other, song('songEEEEEEE'));
+    });
     const popup = async () => { await click(page, 'Pop-up window'); return page.evaluate(() => window.opened); };
-    assert.match(await popup(), /embed\/musicBBBBBB\?autoplay=1&start=\d+&list=RDAMVMmusicBBBBBB#yt-light=100$/);
+    assert.match(await popup(), /embed\/musicBBBBBB\?autoplay=1&start=\d+&playlist=musicBBBBBB%2CsongEEEEEEE#yt-light=100$/);
     await page.evaluate(() => site.browse());
-    assert.match(await popup(), /embed\/musicBBBBBB\?autoplay=1&start=\d+#yt-light=100$/);
+    assert.match(await popup(), /embed\/musicBBBBBB\?autoplay=1&start=\d+&playlist=musicBBBBBB%2CsongEEEEEEE#yt-light=100$/);
   }));
   test('a new version of YT Light opens the page of the song again, also from another page', music('song', async (page) => {
     await page.evaluate(() => { document.querySelector('video').currentTime = 20; site.browse(); });

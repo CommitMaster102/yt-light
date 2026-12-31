@@ -33,10 +33,12 @@
 
   // The pop-up window has 3 layers. The window itself is on YouTube's own site, because browsers start a video with sound only
   // on a site where the user often plays some. YouTube's player refuses to run in a page of that site, so a frame of
-  // youtube-nocookie.com is around the player. Both of these pages stop loading and only hold the next layer. The number after
+  // youtube-nocookie.com is around the player. Both of these pages are emptied and only hold the next layer. The number after
   // "#yt-light=" is the volume of the page that opened the window, and the player gets it in the name of its frame.
   if (EMBED && location.hash.startsWith('#yt-light=')) {
-    stop();
+    // This also ends the loading. After stop() the page would never be complete, and the browser would draw nothing in it.
+    document.open();
+    document.close();
     const frame = document.createElement('iframe');
     if (top === self) {
       frame.src = location.href.replace(SITE, PLAYER_SITE);
@@ -58,9 +60,7 @@
     }
     frame.allow = 'autoplay; fullscreen; picture-in-picture';
     frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#000';
-    const body = document.createElement('body');
-    body.append(frame);
-    root.replaceChildren(document.createElement('head'), body);
+    document.body.append(frame);
     document.title = 'YouTube';
     return;
   }
@@ -527,6 +527,18 @@
     manager.setAutoplayRenderer({ sets: [{ mode: 'NORMAL', autoplayVideo: next, nextButtonVideo: next, previousButtonVideo: link(current - 1) }] });
   };
 
+  // The videos after this one in the playlist, or in the queue of YouTube Music. The player in the pop-up window is not signed
+  // in, so it cannot open a private playlist, such as the liked videos. It can play the videos in it. One that is gone would
+  // stop it, so those are left out. YouTube Music can have a song and its video as 2 versions of one entry.
+  const upNext = (id) => {
+    const list = MUSIC
+      ? [...document.querySelectorAll('ytmusic-player-queue-item')].map((song) => ({ id: song.data?.videoId, skip: song.closest('#counterpart-renderer') }))
+      : ((location.pathname === '/watch' && new URLSearchParams(location.search).has('list') && $('yt-playlist-manager')?.getPlaylistData?.()?.contents) || [])
+        .map(({ playlistPanelVideoRenderer: item }) => ({ id: item?.videoId, skip: item?.unplayableText }));
+    const at = list.findIndex((item) => item.id === id);
+    return at < 0 ? [] : list.slice(at + 1).filter((item) => item.id && !item.skip).map((item) => item.id);
+  };
+
   // A button only switches, and the arrow beside it opens the options. Options that are open show the new state.
   const showIn = (name) => { if (panel?.dataset.name === name) toggleOptions(name, true); };
   const actions = {
@@ -541,8 +553,9 @@
     cinema() { cinema(!root.classList.contains('ytl-cinema')); },
     popup([width, height] = popupSize(settings.popupWidth)) {
       const { video_id: id } = player.getVideoData();
-      const list = location.pathname === '/watch' && new URLSearchParams(location.search).get('list');
-      const query = new URLSearchParams({ autoplay: 1, start: Math.floor(timeNow()), ...(list && { list }) });
+      const next = upNext(id);
+      // The player starts with the first video of the list, so that has to be this one.
+      const query = new URLSearchParams({ autoplay: 1, start: Math.floor(timeNow()), ...(next.length && { playlist: [id, ...next].join() }) });
       const volume = player.isMuted() ? 0 : Math.round(player.getVolume());
       player.pauseVideo();
       popup = open(`${SITE}/embed/${id}?${query}#yt-light=${volume}`, 'yt-light-popup', `popup,width=${width},height=${height}`);
