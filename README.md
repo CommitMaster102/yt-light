@@ -61,7 +61,7 @@ A version below 1.5.0 has no such button. Download the newest zip, run its setup
 | Suggestions | The options of loop, volume boost, speed, filters and pop-up suggest what fits the open video: its chapter or most replayed part, the boost a quiet video needs, when it ends at each speed, and corrections for its picture |
 | Player size | A miniplayer button in the player's corner, with normal, cinema and window sizes and an animation |
 | Comments | A mini player while you read them, in the shape of the video. Drag it anywhere, resize it from its corner, or close it |
-| Pop-up | The video in its own window |
+| Pop-up | The video in its own window, with the volume of the page |
 | Loop | The whole video or a part of it |
 | Volume boost | Louder than 100% |
 | Filters | Brightness, contrast, saturation and more |
@@ -70,7 +70,7 @@ A version below 1.5.0 has no such button. Download the newest zip, run its setup
 | Keyboard | A shortcut for every button, such as Alt+Shift+L for loop (Option+Shift on a Mac) |
 | Channels | Remembers the speed and the volume that you choose on each channel. Both are off at the start |
 | Cards | Hide cards and end screens |
-| Tabs | Pause other tabs when a video starts, and no autoplay in background tabs |
+| Tabs | Pause other tabs and the pop-up when a video starts, and no autoplay in background tabs |
 | Look | Dark mode with an accent color |
 | Shorts | One button for speed, volume boost, filters, pop-up and screenshot. Shift and the wheel change the volume |
 | YouTube Music | One button for speed, volume boost, loop, filters, pop-up and screenshot. The wheel changes the volume over the picture and over the bar at the bottom. A song without a video has no filters and no screenshot |

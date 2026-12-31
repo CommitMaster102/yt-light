@@ -49,7 +49,7 @@ describe('Firefox', { skip: !FIREFOX }, () => {
     await page.locator('[data-ytl="popup"]').click();
     const window = await popup;
     await until(() => window.evaluate(() => document.querySelector('iframe')?.src).catch(() => ''), 'the video in a frame');
-    assert.match(await window.evaluate(() => document.querySelector('iframe').src), /^https:\/\/www\.youtube-nocookie\.com\/embed\/talkAAAAAAA\?autoplay=1&start=\d+$/);
+    assert.match(await window.evaluate(() => document.querySelector('iframe').src), /^https:\/\/www\.youtube-nocookie\.com\/embed\/talkAAAAAAA\?autoplay=1&start=\d+#yt-light=100$/);
     await window.close();
     await page.close();
   });
